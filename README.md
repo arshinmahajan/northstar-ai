@@ -1,4 +1,4 @@
-# ⭐ Northstar AI — AI Product Intelligence Copilot
+# ⭐ Northstar AI Agent — AI KPI Product Intelligence Copilot
 
 > **Find your most important business metric, automatically.**
 > Upload any dataset. Northstar AI detects your KPIs, asks 2 smart questions,
