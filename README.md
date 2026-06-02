@@ -199,7 +199,7 @@ Built by **Arshin** as a portfolio project demonstrating:
 - **Full-stack ownership:** Data pipeline, ML, AI, frontend, deployment
 - **Business domain depth:** KPI frameworks across 8 industry verticals
 
-📧 [your@email.com] &nbsp;|&nbsp; 💼 [LinkedIn](#) &nbsp;|&nbsp; 🐦 [Twitter](#)
+📧 [p22arshin@iimnagpur.ac.in] &nbsp;|&nbsp; 💼 [LinkedIn](https://in.linkedin.com/in/arshinmahajan) &nbsp;|&nbsp;
 
 ---
 
