@@ -4,7 +4,7 @@
 > Upload any dataset. Northstar AI detects your KPIs, asks 2 smart questions,
 > and generates a personalized executive dashboard — in under 60 seconds.
 
-🔗 **[Live Demo →](https://your-app.streamlit.app)**  &nbsp;|&nbsp;  📊 **[Watch 2-min Demo Video →](#)**
+🔗 **[Live Demo →](https://arshin-northstar-ai.streamlit.app)**  &nbsp;|&nbsp;  
 
 ---
 
