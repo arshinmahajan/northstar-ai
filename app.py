@@ -782,21 +782,20 @@ elif st.session_state.screen == "onboarding":
             ns_meta = next((m for m in ta.get("metric_options",[]) if m["name"]==ns), {})
             ns_val  = kpis.get(ns)
 
-            val_html = (f'<div style="font-size:44px;font-weight:800;color:#fff;'
-                        f'letter-spacing:-0.03em;margin-top:14px">'
-                        f'{fmt_val(float(ns_val))}</div>'
-                        if isinstance(ns_val,(int,float)) else "")
-
-            st.markdown(f"""
-            <div class="ns-hero" style="margin-bottom:20px">
-              <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.60);
-                          text-transform:uppercase;letter-spacing:0.10em;margin-bottom:8px">
-                ⭐ Your North Star Metric</div>
-              <div style="font-size:26px;font-weight:700;color:#fff;margin-bottom:4px">{ns}</div>
-              <div style="font-size:13px;color:rgba(255,255,255,0.72)">
-                {ns_meta.get('why','')}</div>
-              {val_html}
-            </div>""", unsafe_allow_html=True)
+            if isinstance(ns_val,(int,float)):
+                _cv = fmt_val(float(ns_val))
+                _vs = f'<div style="font-size:44px;font-weight:800;color:#fff;letter-spacing:-0.03em;margin-top:14px">{_cv}</div>'
+            else:
+                _vs = ""
+            _why = ns_meta.get("why","")
+            st.markdown(
+                f'<div class="ns-hero" style="margin-bottom:20px">' +
+                f'<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.60);text-transform:uppercase;letter-spacing:0.10em;margin-bottom:8px">⭐ Your North Star Metric</div>' +
+                f'<div style="font-size:26px;font-weight:700;color:#fff;margin-bottom:4px">{ns}</div>' +
+                f'<div style="font-size:13px;color:rgba(255,255,255,0.72)">{_why}</div>' +
+                _vs + '</div>',
+                unsafe_allow_html=True
+            )
 
             if profile.get("primary_date_col"):
                 st.markdown('<span class="sec-label">Historical Trend — Interactive</span>',
@@ -922,8 +921,21 @@ elif st.session_state.screen == "dashboard":
         top_a  = (anoms.get("top_anomalies") or [{}])[0].get("description","")
 
         def _kv(k, fallback=0):
-            v = kpis.get(k, fallback)
+            # Support fallback chain: _kv('key1', _kv('key2', 0))
+            v = kpis.get(k)
+            if v is None:
+                v = fallback
+            if isinstance(v, str) and v not in ("0", "0.0", ""):
+                return v  # already formatted from nested _kv call
             return fmt_val(float(v)) if isinstance(v,(int,float)) else str(v)
+
+        # Fix snap routing — also check for Retail
+        def _snap_key(dt):
+            for k in ["Marketing","SaaS","Fintech","Retail","E-commerce","Workforce"]:
+                if k in dt:
+                    return k
+            return "other"
+        _sk = _snap_key(dt)
 
         import re as _re_snap
         def _md(text):
@@ -942,14 +954,16 @@ elif st.session_state.screen == "dashboard":
                 f"Volume <strong>{_kv('Total Volume (USD)')}</strong> &nbsp;·&nbsp; Fraud <strong>{kpis.get('Fraud Rate',0)}%</strong> &nbsp;·&nbsp; Success <strong>{kpis.get('Success Rate',0)}%</strong>",
             ],
             "E-commerce": [
-                f"Revenue <strong>{_kv('Total Revenue (GMV)')}</strong> &nbsp;·&nbsp; AOV <strong>{_kv('Average Order Value (AOV)')}</strong>",
+                f"Revenue <strong>{_kv('Total Revenue (GMV)', _kv('Total GMV (USD)', _kv('Total Revenue')))}</strong> &nbsp;·&nbsp; AOV <strong>{_kv('Average Order Value (AOV)', _kv('Avg Order Value (USD)'  ))}</strong>",
+            ],
+            "Retail": [
+                f"Revenue <strong>{_kv('Total Revenue (GMV)', _kv('Total Revenue'))}</strong> &nbsp;·&nbsp; AOV <strong>{_kv('Average Order Value (AOV)', _kv('Avg Order Value (USD)'))}</strong> &nbsp;·&nbsp; Units <strong>{_kv('Units Sold')}</strong>",
             ],
             "Workforce": [
                 f"Headcount <strong>{kpis.get('Total Headcount',0):,}</strong> &nbsp;·&nbsp; Attrition <strong>{kpis.get('Attrition Rate',0)}%</strong> &nbsp;·&nbsp; Engagement <strong>{kpis.get('Avg Engagement Score',0)}</strong>",
             ],
         }
-        lines = next((v for k,v in snap.items() if k in dt),
-                     [f"<strong>{pro.get('shape',('?',))[0]:,}</strong> records &nbsp;·&nbsp; <strong>{anom_n}</strong> anomalies."])
+        lines = snap.get(_sk, [f"<strong>{pro.get('shape',('?',))[0]:,}</strong> records &nbsp;·&nbsp; <strong>{anom_n}</strong> anomalies."])
         if anom_n:
             lines.append(f"<strong>{anom_n}</strong> anomalies detected across dataset.")
 
@@ -973,24 +987,21 @@ elif st.session_state.screen == "dashboard":
         if ns:
             ns_val  = kpis.get(ns)
             ns_meta = next((m for m in ta.get("metric_options",[]) if m["name"]==ns), {})
-            val_html = (f'<div style="font-size:48px;font-weight:800;color:#fff;'
-                        f'letter-spacing:-0.03em;margin-top:10px;line-height:1">'
-                        f'{fmt_val(float(ns_val))}</div>'
-                        if isinstance(ns_val,(int,float)) else "")
-            st.markdown(f"""
-            <div class="ns-hero" style="margin-bottom:16px">
-              <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px">
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.55);
-                              text-transform:uppercase;letter-spacing:0.10em;margin-bottom:6px">
-                    ⭐ North Star Metric</div>
-                  <div style="font-size:22px;font-weight:700;color:#fff">{ns}</div>
-                  <div style="font-size:12px;color:rgba(255,255,255,0.68);margin-top:4px">
-                    {ns_meta.get("why","")}</div>
-                  {val_html}
-                </div>
-              </div>
-            </div>""", unsafe_allow_html=True)
+            if isinstance(ns_val,(int,float)):
+                val_str = fmt_val(float(ns_val))
+                val_section = f'<div style="font-size:48px;font-weight:800;color:#fff;letter-spacing:-0.03em;margin-top:10px;line-height:1">{val_str}</div>'
+            else:
+                val_section = ""
+            why_text = ns_meta.get("why","")
+            ns_html = (
+                f'<div class="ns-hero" style="margin-bottom:16px">' +
+                f'<div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.55);text-transform:uppercase;letter-spacing:0.10em;margin-bottom:6px">⭐ North Star Metric</div>' +
+                f'<div style="font-size:22px;font-weight:700;color:#fff">{ns}</div>' +
+                f'<div style="font-size:12px;color:rgba(255,255,255,0.68);margin-top:4px">{why_text}</div>' +
+                val_section +
+                f'</div>'
+            )
+            st.markdown(ns_html, unsafe_allow_html=True)
 
             if pro.get("primary_date_col"):
                 st.markdown('<span class="sec-label">Historical Trend — Interactive</span>',
